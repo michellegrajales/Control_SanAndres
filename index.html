@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5b43">
+  <title>Registro y seguimiento de productores</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    :root{--green:#1f5b43;--green2:#2f7a59;--bg:#f4f7f4;--ink:#1e2b24;--muted:#65736a;--line:#dce5de;--white:#fff;--red:#a33b35}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    header{background:linear-gradient(120deg,#174632,#2f7a59);color:white;padding:22px max(20px,calc((100% - 1180px)/2))}
+    header h1{margin:0;font-size:clamp(1.35rem,3vw,2rem)}header p{margin:5px 0 0;color:#e3efe7}
+    main{max-width:1180px;margin:22px auto;padding:0 16px 48px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+    button,.btn{border:0;border-radius:9px;padding:10px 14px;font:inherit;font-weight:650;cursor:pointer;background:var(--green);color:white}
+    button.secondary{background:#e8efe9;color:var(--green)}button.danger{background:#fff0ee;color:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}
+    .tab.active{background:var(--green);color:#fff}.tab{background:#e8efe9;color:var(--green)}
+    .panel{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 3px 12px #173c2710}
+    h2{font-size:1.25rem;margin:0 0 15px}h3{font-size:1rem;margin:20px 0 10px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}
+    label{font-size:.88rem;font-weight:650;color:#35463b}input,select,textarea{width:100%;border:1px solid #cbd8ce;border-radius:8px;padding:10px 11px;font:inherit;background:#fff;color:var(--ink)}
+    textarea{min-height:82px;resize:vertical}.hint,.muted{color:var(--muted);font-size:.86rem}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+    .rubric-row{display:grid;grid-template-columns:1.2fr 1fr auto;gap:9px;align-items:end;padding:12px;background:#f7faf7;border:1px solid var(--line);border-radius:10px;margin:9px 0}
+    #map{height:320px;border-radius:10px;border:1px solid var(--line);z-index:1}.map-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+    .toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:12px}.producer-list{display:grid;gap:10px}
+    .producer{border:1px solid var(--line);border-radius:11px;padding:14px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .producer h3{margin:0 0 3px}.producer p{margin:0;color:var(--muted);font-size:.88rem}.tag{display:inline-block;background:#e8f2eb;color:#245a3e;border-radius:99px;padding:3px 8px;font-size:.78rem;margin:4px 4px 0 0}
+    .hidden{display:none!important}.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#f5f8f5;border-radius:10px;padding:12px}.stat strong{display:block;font-size:1.2rem}
+    .timeline{border-left:2px solid #c9ddcf;margin:12px 0 0 7px;padding-left:16px}.event{position:relative;padding:0 0 14px}.event:before{content:"";position:absolute;left:-22px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--green2)}
+    .event small{color:var(--muted)}.notice{background:#fff8e7;border:1px solid #f0dfb2;border-radius:10px;padding:12px;color:#6a5420;font-size:.88rem}
+    .empty{text-align:center;padding:24px;color:var(--muted)}.section-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+    @media(max-width:700px){.grid,.toolbar{grid-template-columns:1fr}.rubric-row{grid-template-columns:1fr 1fr}.rubric-row button{grid-column:1/-1}.producer{align-items:flex-start;flex-direction:column}.stat-grid{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+<header><h1>Registro y seguimiento de productores</h1><p>Directorio de productores, rubros, ubicación y seguimiento de producción.</p></header>
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="registro">Registrar productor</button>
+    <button class="tab" data-tab="directorio">Directorio de productores</button>
+    <button class="tab" data-tab="rubros">Consultar por rubro</button>
+  </div>
+
+  <section id="registro" class="panel">
+    <div class="section-head"><h2 id="form-title">Nuevo productor</h2><span class="muted">Los campos con * son obligatorios.</span></div>
+    <form id="producer-form">
+      <div class="grid">
+        <div class="field"><label for="nombre">Nombre completo *</label><input id="nombre" required autocomplete="name"></div>
+        <div class="field"><label for="cedula">Cédula *</label><input id="cedula" required autocomplete="off" placeholder="Ej. 8-123-456"></div>
+        <div class="field full"><label for="tamano">Tamaño total de finca (ha)</label><input id="tamano" type="number" min="0" step="0.01" placeholder="Ej. 12.5"></div>
+      </div>
+      <h3>Rubros y áreas de producción</h3>
+      <p class="hint">Agrega todos los rubros que maneja este productor e indica las hectáreas destinadas a cada uno.</p>
+      <div id="rubros-container"></div>
+      <div class="actions"><button type="button" class="secondary" id="add-rubro">+ Agregar otro rubro</button></div>
+      <h3>Ubicación de la finca</h3>
+      <div class="grid">
+        <div class="field"><label for="lat">Latitud</label><input id="lat" type="number" step="any" placeholder="Selecciona un punto en el mapa"></div>
+        <div class="field"><label for="lng">Longitud</label><input id="lng" type="number" step="any" placeholder="Selecciona un punto en el mapa"></div>
+      </div>
+      <div class="map-tools"><button type="button" class="secondary" id="locate-me">Usar mi ubicación</button><span class="hint">También puedes hacer clic directamente en el mapa para marcar la finca.</span></div>
+      <div id="map"></div>
+      <div class="actions"><button type="submit" id="save-producer">Guardar productor</button><button type="button" class="secondary" id="reset-form">Limpiar formulario</button></div>
+      <p id="form-message" class="hint" role="status"></p>
+    </form>
+  </section>
+
+  <section id="directorio" class="panel hidden">
+    <div class="section-head"><h2>Directorio</h2><span id="total-count" class="muted"></span></div>
+    <div class="toolbar">
+      <input id="search" placeholder="Buscar por nombre o cédula..." aria-label="Buscar por nombre o cédula">
+      <select id="filter-rubro"><option value="">Todos los rubros</option></select>
+    </div>
+    <div id="producer-list" class="producer-list"></div>
+  </section>
+
+  <section id="rubros" class="panel hidden">
+    <h2>Productores por rubro</h2>
+    <div class="field"><label for="rubro-select">Selecciona un rubro</label><select id="rubro-select"><option value="">Seleccionar rubro...</option></select></div>
+    <div id="rubro-results" class="producer-list" style="margin-top:14px"></div>
+  </section>
+
+  <section id="detalle" class="panel hidden">
+    <div class="section-head"><div><button class="secondary" id="back-list">← Volver al directorio</button><h2 id="detail-name" style="margin:12px 0 2px"></h2><div id="detail-id" class="muted"></div></div><div class="actions" style="margin:0"><button class="secondary" id="edit-producer">Editar datos</button><button class="danger" id="delete-producer">Eliminar</button></div></div>
+    <div id="detail-stats" class="stat-grid" style="margin:16px 0"></div>
+    <h3>Información de la finca</h3><div id="detail-rubros"></div><div id="detail-location" class="muted" style="margin-top:8px"></div>
+    <h3>Seguimiento de producción</h3>
+    <form id="tracking-form">
+      <div class="grid">
+        <div class="field"><label for="track-rubro">Rubro *</label><select id="track-rubro" required></select></div>
+        <div class="field"><label for="fecha-siembra">Fecha de siembra</label><input id="fecha-siembra" type="date"></div>
+        <div class="field"><label for="fecha-cosecha">Fecha estimada de cosecha</label><input id="fecha-cosecha" type="date"></div>
+        <div class="field"><label for="avance">Avance (%)</label><input id="avance" type="number" min="0" max="100" step="1" placeholder="Ej. 40"></div>
+        <div class="field full"><label for="seguimiento">Avances / observaciones del seguimiento</label><textarea id="seguimiento" placeholder="Estado del cultivo, labores realizadas, incidencias, necesidades..."></textarea></div>
+        <div class="field"><label for="fecha-seguimiento">Fecha del seguimiento</label><input id="fecha-seguimiento" type="date"></div>
+        <div class="field"><label for="rendimiento">Rendimiento final</label><input id="rendimiento" placeholder="Ej. 2,500 kg/ha"></div>
+        <div class="field full"><label for="unidad-rendimiento">Unidad / detalle del rendimiento (opcional)</label><input id="unidad-rendimiento" placeholder="Ej. quintales, toneladas, cajas por hectárea"></div>
+      </div>
+      <div class="actions"><button type="submit">Guardar seguimiento</button></div><p id="tracking-message" class="hint" role="status"></p>
+    </form>
+    <h3>Historial de seguimiento</h3><div id="tracking-history"></div>
+  </section>
+  <p class="notice">Importante: esta versión guarda los datos en el almacenamiento local del navegador (en este dispositivo y navegador). No es todavía una base de datos en la nube ni permite que varios usuarios compartan los mismos registros. Exporta respaldos periódicamente. Para uso institucional o multiusuario, se debe conectar a Supabase o Firebase y configurar acceso seguro.</p>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(() => {
+  const KEY='registro_productores_v1';
+  const $=id=>document.getElementById(id);
+  let producers=load(), editingId=null, activeId=null, map=null, marker=null;
+  const defaultRubros=['Arroz','Maíz','Café','Cacao','Plátano','Yuca','Ñame','Otoe','Frijol','Hortalizas','Ganadería','Porcino','Avícola','Otros'];
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
+  function persist(){localStorage.setItem(KEY,JSON.stringify(producers));refreshAll()}
+  function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function showTab(id){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));['registro','directorio','rubros','detalle'].forEach(x=>$(x).classList.toggle('hidden',x!==id));if(id==='registro'&&map)setTimeout(()=>map.invalidateSize(),100)}
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+  function addRubro(name='',area=''){const row=document.createElement('div');row.className='rubric-row';row.innerHTML=`<div class="field"><label>Rubro</label><input class="rubro-name" list="rubros-sugeridos" placeholder="Escribe o selecciona" value="${esc(name)}" required></div><div class="field"><label>Área (ha)</label><input class="rubro-area" type="number" min="0" step="0.01" placeholder="Hectáreas" value="${esc(area)}" required></div><button type="button" class="danger remove-rubro">Quitar</button>`;row.querySelector('.remove-rubro').onclick=()=>{if($('rubros-container').children.length>1)row.remove();else alert('Debe quedar al menos un rubro.')};$('rubros-container').append(row)}
+  const dl=document.createElement('datalist');dl.id='rubros-sugeridos';dl.innerHTML=defaultRubros.map(x=>`<option value="${x}">`).join('');document.body.append(dl);
+  $('add-rubro').onclick=()=>addRubro();addRubro();
+  function initMap(){map=L.map('map').setView([8.538,-80.782],7);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);map.on('click',e=>setPoint(e.latlng.lat,e.latlng.lng));}
+  function setPoint(lat,lng){$('lat').value=Number(lat).toFixed(6);$('lng').value=Number(lng).toFixed(6);if(marker)marker.setLatLng([lat,lng]);else marker=L.marker([lat,lng],{draggable:true}).addTo(map);marker.on('dragend',()=>{const p=marker.getLatLng();$('lat').value=p.lat.toFixed(6);$('lng').value=p.lng.toFixed(6)})}
+  $('locate-me').onclick=()=>{if(!navigator.geolocation){alert('Tu navegador no permite obtener la ubicación.');return}navigator.geolocation.getCurrentPosition(p=>{setPoint(p.coords.latitude,p.coords.longitude);map.setView([p.coords.latitude,p.coords.longitude],15)},()=>alert('No se pudo obtener la ubicación. Revisa los permisos del navegador.'),{enableHighAccuracy:true})};
+  $('lat').addEventListener('change',syncMarker);$('lng').addEventListener('change',syncMarker);
+  function syncMarker(){const a=parseFloat($('lat').value),b=parseFloat($('lng').value);if(Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a)<=90&&Math.abs(b)<=180){setPoint(a,b);map.setView([a,b],14)}}
+  function resetForm(){editingId=null;$('producer-form').reset();$('rubros-container').innerHTML='';addRubro();$('form-title').textContent='Nuevo productor';$('save-producer').textContent='Guardar productor';$('form-message').textContent='';$('lat').value='';$('lng').value='';if(marker){map.removeLayer(marker);marker=null}}
+  $('reset-form').onclick=resetForm;
+  $('producer-form').onsubmit=e=>{e.preventDefault();const name=$('nombre').value.trim(),cedula=$('cedula').value.trim();if(!name||!cedula)return;const duplicate=producers.find(p=>p.cedula.toLowerCase()===cedula.toLowerCase()&&p.id!==editingId);if(duplicate){$('form-message').textContent='Ya existe un productor registrado con esa cédula.';return}
+    const rubros=[...document.querySelectorAll('.rubric-row')].map(r=>({nombre:r.querySelector('.rubro-name').value.trim(),area:Number(r.querySelector('.rubro-area').value)})).filter(r=>r.nombre&&r.area>=0);
+    if(!rubros.length){$('form-message').textContent='Agrega al menos un rubro.';return}
+    const lat=$('lat').value===''?null:Number($('lat').value),lng=$('lng').value===''?null:Number($('lng').value);
+    const old=producers.find(p=>p.id===editingId);
+    const p={id:editingId||crypto.randomUUID(),nombre:name,cedula,tamano:$('tamano').value===''?null:Number($('tamano').value),rubros,lat,lng,seguimientos:old?.seguimientos||[],created:old?.created||new Date().toISOString()};
+    if(old)producers=producers.map(x=>x.id===editingId?p:x);else producers.push(p);
+    persist();resetForm();showTab('directorio');$('form-message').textContent='Productor guardado correctamente.';
+  };
+  function allRubros(){return [...new Set(producers.flatMap(p=>p.rubros.map(r=>r.nombre)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'))}
+  function refreshFilters(){const names=allRubros();const f=$('filter-rubro'),r=$('rubro-select'),old=f.value,oldr=r.value;f.innerHTML='<option value="">Todos los rubros</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('');r.innerHTML='<option value="">Seleccionar rubro...</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('');f.value=names.includes(old)?old:'';r.value=names.includes(oldr)?oldr:''}
+  function card(p){return `<article class="producer"><div><h3>${esc(p.nombre)}</h3><p>Cédula: ${esc(p.cedula)} · Finca: ${p.tamano??'No indicado'} ha</p><div>${p.rubros.map(r=>`<span class="tag">${esc(r.nombre)} · ${r.area} ha</span>`).join('')}</div></div><button data-open="${p.id}">Abrir ficha</button></article>`}
+  function bindOpen(container){container.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openDetail(b.dataset.open))}
+  function renderDirectory(){const q=$('search').value.toLocaleLowerCase('es'),f=$('filter-rubro').value;const arr=producers.filter(p=>(p.nombre+' '+p.cedula).toLocaleLowerCase('es').includes(q)&&(!f||p.rubros.some(r=>r.nombre===f))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));$('total-count').textContent=`${arr.length} de ${producers.length} productores`;$('producer-list').innerHTML=arr.length?arr.map(card).join(''):'<div class="empty">No se encontraron productores.</div>';bindOpen($('producer-list'))}
+  $('search').oninput=renderDirectory;$('filter-rubro').onchange=renderDirectory;
+  $('rubro-select').onchange=()=>{const v=$('rubro-select').value;const arr=producers.filter(p=>p.rubros.some(r=>r.nombre===v));$('rubro-results').innerHTML=!v?'<div class="empty">Selecciona un rubro para ver sus productores.</div>':arr.length?arr.map(card).join(''):'<div class="empty">Todavía no hay productores registrados para este rubro.</div>';bindOpen($('rubro-results'))};
+  function refreshAll(){refreshFilters();renderDirectory();if(activeId&&producers.some(p=>p.id===activeId))renderDetail()}
+  function openDetail(id){activeId=id;renderDetail();showTab('detalle')}
+  function renderDetail(){const p=producers.find(x=>x.id===activeId);if(!p)return;$('detail-name').textContent=p.nombre;$('detail-id').textContent='Cédula: '+p.cedula;
+    const total=p.rubros.reduce((s,r)=>s+Number(r.area||0),0);$('detail-stats').innerHTML=`<div class="stat"><span class="muted">Área por rubros</span><strong>${total.toFixed(2)} ha</strong></div><div class="stat"><span class="muted">Rubros</span><strong>${p.rubros.length}</strong></div><div class="stat"><span class="muted">Seguimientos</span><strong>${p.seguimientos.length}</strong></div>`;
+    $('detail-rubros').innerHTML=p.rubros.map(r=>`<span class="tag">${esc(r.nombre)}: ${r.area} ha</span>`).join('');$('detail-location').textContent=p.lat!=null&&p.lng!=null?`Coordenadas: ${p.lat}, ${p.lng}`:'Ubicación no registrada.';
+    $('track-rubro').innerHTML=p.rubros.map(r=>`<option value="${esc(r.nombre)}">${esc(r.nombre)}</option>`).join('');
+    const history=[...p.seguimientos].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||(b.created||'').localeCompare(a.created||''));$('tracking-history').innerHTML=history.length?'<div class="timeline">'+history.map(t=>`<div class="event"><strong>${esc(t.rubro)}</strong> · ${t.fecha?esc(t.fecha):'Sin fecha'}<br><span class="muted">Siembra: ${t.siembra||'—'} · Cosecha estimada: ${t.cosecha||'—'} · Avance: ${t.avance??'—'}%</span>${t.observaciones?`<p>${esc(t.observaciones)}</p>`:''}${t.rendimiento?`<p><strong>Rendimiento final:</strong> ${esc(t.rendimiento)} ${esc(t.unidad||'')}</p>`:''}</div>`).join('')+'</div>':'<div class="empty">Todavía no hay seguimientos registrados.</div>';
+    $('tracking-message').textContent='';
+  }
+  $('tracking-form').onsubmit=e=>{e.preventDefault();const p=producers.find(x=>x.id===activeId);if(!p)return;const t={rubro:$('track-rubro').value,siembra:$('fecha-siembra').value,cosecha:$('fecha-cosecha').value,avance:$('avance').value===''?null:Number($('avance').value),observaciones:$('seguimiento').value.trim(),fecha:$('fecha-seguimiento').value,rendimiento:$('rendimiento').value.trim(),unidad:$('unidad-rendimiento').value.trim(),created:new Date().toISOString()};p.seguimientos.push(t);persist();$('tracking-form').reset();$('tracking-message').textContent='Seguimiento guardado.';renderDetail()};
+  $('back-list').onclick=()=>showTab('directorio');
+  $('edit-producer').onclick=()=>{const p=producers.find(x=>x.id===activeId);if(!p)return;resetForm();editingId=p.id;$('nombre').value=p.nombre;$('cedula').value=p.cedula;$('tamano').value=p.tamano??'';$('rubros-container').innerHTML='';p.rubros.forEach(r=>addRubro(r.nombre,r.area));if(p.lat!=null&&p.lng!=null){setPoint(p.lat,p.lng);map.setView([p.lat,p.lng],14)}$('form-title').textContent='Editar productor';$('save-producer').textContent='Actualizar productor';showTab('registro')};
+  $('delete-producer').onclick=()=>{const p=producers.find(x=>x.id===activeId);if(p&&confirm(`¿Eliminar el registro de ${p.nombre} y todo su historial?`)){producers=producers.filter(x=>x.id!==activeId);activeId=null;persist();showTab('directorio')}};
+  $('total-count').textContent=`${producers.length} productores`;
+  initMap();refreshAll();$('fecha-seguimiento').value=new Date().toISOString().slice(0,10);
+})();
+</script>
+</body>
+</html>
