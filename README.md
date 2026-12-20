@@ -26,3 +26,7 @@ Esta versión guarda los datos en `localStorage` del navegador. Los registros qu
 
 ## Mapa
 El mapa usa Leaflet y teselas de OpenStreetMap, por lo que requiere conexión a internet. La geolocalización del dispositivo requiere permiso del usuario y normalmente HTTPS (GitHub Pages lo proporciona).
+
+
+## Rubros precargados
+La lista inicial incluye: Arroz a Chuzo Tecnología, Maíz Nuevo, Poroto, Yuca, Tomate de Mesa, Tomate Perita, Tomate Cherry, Zapallo Tradicional, Plátano, Pepino, Chayote, Aguacate, Maracuyá, Papaya y Limón Persa.

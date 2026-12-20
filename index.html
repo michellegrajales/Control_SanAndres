@@ -108,7 +108,7 @@
   const KEY='registro_productores_v1';
   const $=id=>document.getElementById(id);
   let producers=load(), editingId=null, activeId=null, map=null, marker=null;
-  const defaultRubros=['Arroz','Maíz','Café','Cacao','Plátano','Yuca','Ñame','Otoe','Frijol','Hortalizas','Ganadería','Porcino','Avícola','Otros'];
+  const defaultRubros=['Arroz a Chuzo Tecnología','Maíz Nuevo','Poroto','Yuca','Tomate de Mesa','Tomate Perita','Tomate Cherry','Zapallo Tradicional','Plátano','Pepino','Chayote','Aguacate','Maracuyá','Papaya','Limón Persa'];
   function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
   function persist(){localStorage.setItem(KEY,JSON.stringify(producers));refreshAll()}
   function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
